@@ -1,76 +1,79 @@
 #include <atomic>
-#include <cstdint>
-#include <cstddef>
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
 
-template<typename T>
-struct ctrl_blk {
+template <typename T> struct ctrl_blk
+{
   std::atomic<size_t> _reference_count{0};
-  T* _ptr{nullptr};
+  T *_ptr{nullptr};
 };
 
-template<typename T>
-class my_shared_ptr {
+template <typename T> class my_shared_ptr
+{
 public:
-  my_shared_ptr(){}
+  my_shared_ptr() {}
 
-  my_shared_ptr(const T& value) {
+  my_shared_ptr(const T &value)
+  {
     _ctrl = new ctrl_blk<T>{};
     _ctrl->_ptr = new T(value);
     _ctrl->_reference_count = 1;
   }
 
-  my_shared_ptr(T* ptr) {
+  my_shared_ptr(T *ptr)
+  {
     _ctrl = new ctrl_blk<T>{};
     _ctrl->_ptr = ptr;
 
     _ctrl->_reference_count = 1;
   }
 
-  my_shared_ptr(const my_shared_ptr<T>& other) {
+  my_shared_ptr(const my_shared_ptr<T> &other)
+  {
     _ctrl = other._ctrl;
-    if (_ctrl) {
-        _ctrl->_reference_count += 1;
+    if (_ctrl)
+    {
+      _ctrl->_reference_count += 1;
     }
   }
 
-  my_shared_ptr(my_shared_ptr<T>&& other) {
+  my_shared_ptr(my_shared_ptr<T> &&other)
+  {
     _ctrl = other._ctrl;
     other._ctrl = nullptr;
   }
 
-  ~my_shared_ptr() {
-      release();
-  }
+  ~my_shared_ptr() { release(); }
 
-  T* get() {
-    return _ctrl == nullptr ? nullptr : _ctrl->_ptr;
-  }
+  T *get() { return _ctrl == nullptr ? nullptr : _ctrl->_ptr; }
 
-  size_t ref_cnt() {
-    return _ctrl == nullptr ? 0u : _ctrl->_reference_count.load();
-  }
+  size_t ref_cnt() { return _ctrl == nullptr ? 0u : _ctrl->_reference_count.load(); }
 
   // Operators
-public:
-    my_shared_ptr<T>& operator=(const my_shared_ptr<T>& other) {
+  my_shared_ptr<T> &operator=(const my_shared_ptr<T> &other)
+  {
 
-    if (this == &other) {
+    if (this == &other)
+    {
       return *this;
     }
     release();
 
     _ctrl = other._ctrl;
-    if (_ctrl) {
-        _ctrl->_reference_count += 1;
+    if (_ctrl)
+    {
+      _ctrl->_reference_count += 1;
     }
     return *this;
   }
 
-  my_shared_ptr<T>& operator=(my_shared_ptr<T>&& other) {
+  my_shared_ptr<T> &operator=(my_shared_ptr<T> &&other)
+  {
 
-    if (this == &other) {
+    if (this == &other)
+    {
       return *this;
     }
     release();
@@ -80,9 +83,10 @@ public:
   }
 
 private:
-
-  void release() {
-    if (_ctrl && --_ctrl->_reference_count == 0) {
+  void release()
+  {
+    if (_ctrl && --_ctrl->_reference_count == 0)
+    {
       delete _ctrl->_ptr;
       delete _ctrl;
     }
@@ -91,19 +95,17 @@ private:
   }
 
 private:
-  ctrl_blk<T>* _ctrl{};
+  ctrl_blk<T> *_ctrl{};
 };
 
+template <typename T> my_shared_ptr<T> make_my_shared(T value)
+{
 
-template<typename T> my_shared_ptr<T> make_my_shared(T value) {
-
-  T* tmp = new T{};
+  T *tmp = new T{};
   *tmp = value;
   my_shared_ptr<T> ptr{tmp};
   return ptr;
-
 }
-
 
 int main(void)
 {
